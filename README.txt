@@ -1,12 +1,13 @@
 The Abandoned Flame - Mudlet package
 =====================================
 
-AoD.mpackage gives Mudlet players a panel down the right of the screen with:
+AoD.mpackage gives Mudlet players a panel down the right of the screen with,
+top to bottom:
 
   - the wilderness map in its own window (it stays put while text scrolls),
     and Mudlet's automapper in that spot when you're in a normal area
-  - a status line plus health, mana, movement, experience and enemy gauges
   - chat tabs: All, Channels and Tells
+  - a status line plus health, mana, movement, experience and enemy gauges
 
 It all runs off MSDP, which the game already sends.
 
@@ -22,12 +23,22 @@ Download
 --------
 https://github.com/Deathslayer543/mudlet/raw/main/AoD.mpackage
 
-Hosted at https://github.com/Deathslayer543/mudlet - to publish a new
-version, rebuild with build.py and push the new AoD.mpackage there.
+Hosted at https://github.com/Deathslayer543/mudlet
+
+The game tells Mudlet about the package when a player connects (GMCP
+Client.GUI), and Mudlet downloads and installs it by itself.  Players only
+need Mudlet's "accept server GUI" option left on (it is on by default).
+
+Publishing a new version:
+  1. bump AoD.version in src/AoD.lua and VERSION in build.py
+  2. python3 build.py, then push AoD.mpackage to the GitHub repo
+  3. set MUDLET_GUI_VERSION in src/include/protocol.h to the same version,
+     rebuild the game and copyover - Mudlet reinstalls when it changes
 
 
 Installing (players)
 --------------------
+Mudlet installs it automatically on connect.  To install by hand instead:
 1. In Mudlet, open the Package Manager (toolbar: Package Manager).
 2. Click "Install" and pick the downloaded AoD.mpackage
    or paste this into Mudlet's command line:
@@ -37,5 +48,5 @@ Installing (players)
    tick it, then disconnect and reconnect.
 4. Type  aod  in Mudlet for the package's own options.
 
-Updating: uninstall the old AoD package in the Package Manager, then install
-the new one.
+Updates install automatically too.  By hand: uninstall the old AoD package
+in the Package Manager, then install the new one.

@@ -1,15 +1,15 @@
 -- The Abandoned Flame (AoD) user interface for Mudlet.
 --
--- A panel down the right of the screen holds:
+-- A panel down the right of the screen holds, top to bottom:
 --   * the wilderness map (or Mudlet's automapper when you're in a normal area)
---   * a status line and health / mana / movement / experience / enemy gauges
 --   * chat tabs: All, Channels and Tells
+--   * a status line and health / mana / movement / experience / enemy gauges
 --
 -- Everything is driven by MSDP, which the game sends.  Type "aod" in Mudlet
 -- for the package's own commands.
 
 AoD = AoD or {}
-AoD.version = "1.0"
+AoD.version = "1.1"
 AoD.config = AoD.config or {
   fontSize = 9,      -- text size in the panel
   gagChat  = false,  -- true: channel/tell lines only appear in the chat tabs
@@ -73,25 +73,6 @@ AoD.wildMap = Geyser.MiniConsole:new({
 }, AoD.mapSlot)
 AoD.wildMap:hide()
 
--- status line
-AoD.status = Geyser.Label:new({ name = "AoD.status", height = 22, v_policy = Geyser.Fixed }, AoD.panel)
-AoD.status:setStyleSheet([[background-color: #1b1b22; color: #d8d8e0; padding-left: 6px; font-family: monospace;]])
-
--- gauges
-local function gauge(name, front, back)
-  local g = Geyser.Gauge:new({ name = "AoD.gauge." .. name, height = 20, v_policy = Geyser.Fixed }, AoD.panel)
-  g.front:setStyleSheet(string.format([[background-color: %s; border: 1px solid #111; border-radius: 3px;]], front))
-  g.back:setStyleSheet(string.format([[background-color: %s; border: 1px solid #111; border-radius: 3px;]], back))
-  g.text:setStyleSheet([[color: white; font-weight: bold; qproperty-alignment: 'AlignCenter';]])
-  return g
-end
-
-AoD.hp    = gauge("hp",    "#b3262e", "#3a0e11")
-AoD.mana  = gauge("mana",  "#2f5fc4", "#0f1c3a")
-AoD.move  = gauge("move",  "#2f9e4f", "#0e2a17")
-AoD.xp    = gauge("xp",    "#c9a227", "#352b0c")
-AoD.enemy = gauge("enemy", "#8e2fb0", "#24102c")
-
 -- chat: a row of tabs over the chat windows
 local TABS = { "All", "Channels", "Tells" }
 AoD.tabBar = Geyser.HBox:new({ name = "AoD.tabBar", height = 22, v_policy = Geyser.Fixed }, AoD.panel)
@@ -119,6 +100,25 @@ for _, name in ipairs(TABS) do
 end
 
 AoD.showTab(AoD.currentTab or "All")
+
+-- status line
+AoD.status = Geyser.Label:new({ name = "AoD.status", height = 22, v_policy = Geyser.Fixed }, AoD.panel)
+AoD.status:setStyleSheet([[background-color: #1b1b22; color: #d8d8e0; padding-left: 6px; font-family: monospace;]])
+
+-- gauges
+local function gauge(name, front, back)
+  local g = Geyser.Gauge:new({ name = "AoD.gauge." .. name, height = 20, v_policy = Geyser.Fixed }, AoD.panel)
+  g.front:setStyleSheet(string.format([[background-color: %s; border: 1px solid #111; border-radius: 3px;]], front))
+  g.back:setStyleSheet(string.format([[background-color: %s; border: 1px solid #111; border-radius: 3px;]], back))
+  g.text:setStyleSheet([[color: white; font-weight: bold; qproperty-alignment: 'AlignCenter';]])
+  return g
+end
+
+AoD.hp    = gauge("hp",    "#b3262e", "#3a0e11")
+AoD.mana  = gauge("mana",  "#2f5fc4", "#0f1c3a")
+AoD.move  = gauge("move",  "#2f9e4f", "#0e2a17")
+AoD.xp    = gauge("xp",    "#c9a227", "#352b0c")
+AoD.enemy = gauge("enemy", "#8e2fb0", "#24102c")
 
 ------------------------------------------------------------------------------
 -- status and gauges
