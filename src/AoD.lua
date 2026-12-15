@@ -9,7 +9,7 @@
 -- for the package's own commands.
 
 AoD = AoD or {}
-AoD.version = "1.1"
+AoD.version = "1.2"
 AoD.config = AoD.config or {
   fontSize = 9,      -- text size in the panel
   gagChat  = false,  -- true: channel/tell lines only appear in the chat tabs
@@ -289,6 +289,38 @@ end
 
 AoD.capturing, AoD.captured = false, 0
 
+-- Make every square of the wilderness map a link: clicking one sends
+-- "walkto x y" and the game walks you there.  Map rows start with "  || "
+-- and hold 39 squares; you are in the middle one (19 across, 7 down), and
+-- your own x,y is on the top line, e.g. "Plains (175, 180)".
+local MAP_LEFT, MAP_HALF_W, MAP_HALF_H = 5, 19, 7
+function AoD.linkMap()
+  local win = "AoDWildMap"
+  if not setLink then return end
+  local cx, cy, row = nil, nil, 0
+  for y = 0, getLineCount(win) do
+    moveCursor(win, 0, y)
+    local text = getCurrentLine(win) or ""
+    if not cx then
+      local x, yy = text:match("%((%d+), (%d+)")
+      if x then cx, cy = tonumber(x), tonumber(yy) end
+    elseif text:sub(1, MAP_LEFT) == "  || " then
+      local ty = cy + row - MAP_HALF_H
+      for c = 0, MAP_HALF_W * 2 do
+        local tx = cx + c - MAP_HALF_W
+        if tx >= 0 and ty >= 0 then
+          selectSection(win, MAP_LEFT + c, 1)
+          setLink(win, string.format([[send("walkto %d %d", false)]], tx, ty),
+                  string.format("Walk to %d, %d", tx, ty))
+        end
+      end
+      row = row + 1
+    end
+  end
+  deselect(win)
+  moveCursorEnd(win)
+end
+
 local function mapLine()
   local border = line:find("^  %+%+=+%+%+") ~= nil
   if not AoD.capturing and not border then return end
@@ -303,6 +335,7 @@ local function mapLine()
   AoD.captured = AoD.captured + 1
   moveLineTo("AoDWildMap")
   deleteLine()
+  if not AoD.capturing then AoD.linkMap() end   -- the whole map is in
 end
 
 local CHANNELS = { "GOSSIP", "ASK", "ANSWER", "BARTER", "CGOSSIP", "flame", "OOC", "GRATS",
@@ -348,7 +381,8 @@ table.insert(AoD.aliasIDs, tempAlias("^aod(?: (.+))?$", function()
     cecho("\n<gold>[AoD]<reset> The Abandoned Flame UI v" .. AoD.version .. "\n"
       .. "  aod gag on|off   show chat only in the tabs, or in both places\n"
       .. "  aod msdp         re-request status updates if the gauges are stuck\n"
-      .. "  Double-click a room on the map to walk there.\n")
+      .. "  Click a square on the wilderness map to walk there (typing anything stops you).\n"
+      .. "  Double-click a room on the town map to walk there.\n")
   end
 end))
 
