@@ -286,15 +286,16 @@ end
 -- you are in the middle one (19 across, 7 down).  (Games with MXP switched on
 -- send these links themselves; this does the same for everyone else.)
 local MAP_LEFT, MAP_HALF_W, MAP_HALF_H = 5, 19, 7
-AoD.inMap, AoD.mapRows, AoD.mapX, AoD.mapY = false, 0, nil, nil
+AoD.inMap, AoD.mapLines, AoD.mapRows, AoD.mapX, AoD.mapY = false, 0, 0, nil, nil
 
 local function mapLine()
   local border = line:find("^  %+%+=+%+%+") ~= nil
   if not AoD.inMap then
-    if border then AoD.inMap, AoD.mapRows, AoD.mapX, AoD.mapY = true, 0, nil, nil end
+    if border then AoD.inMap, AoD.mapLines, AoD.mapRows, AoD.mapX, AoD.mapY = true, 0, 0, nil, nil end
     return border
   end
-  if border or AoD.mapRows > 20 then   -- bottom edge (or something went wrong)
+  AoD.mapLines = AoD.mapLines + 1
+  if border or AoD.mapLines > 30 then   -- bottom edge (or something went wrong)
     AoD.inMap = false
     return true
   end
