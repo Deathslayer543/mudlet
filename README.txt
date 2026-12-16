@@ -4,8 +4,8 @@ The Abandoned Flame - Mudlet package
 AoD.mpackage gives Mudlet players a panel down the right of the screen with,
 top to bottom:
 
-  - the wilderness map in its own window (it stays put while text scrolls),
-    and Mudlet's automapper in that spot when you're in a normal area
+  - Mudlet's automapper for normal areas (the wilderness map stays in the
+    main window; click any square on it to walk there)
   - chat tabs: All, Channels and Tells
   - a status line plus health, mana, movement, experience and enemy gauges
 

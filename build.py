@@ -11,7 +11,7 @@ from xml.sax.saxutils import escape
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 NAME = "AoD"
-VERSION = "1.2"
+VERSION = "1.3"
 
 lua = open(os.path.join(HERE, "src", "AoD.lua"), encoding="utf-8").read()
 

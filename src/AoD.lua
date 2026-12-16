@@ -1,7 +1,8 @@
 -- The Abandoned Flame (AoD) user interface for Mudlet.
 --
 -- A panel down the right of the screen holds, top to bottom:
---   * the wilderness map (or Mudlet's automapper when you're in a normal area)
+--   * Mudlet's automapper for normal areas (the wilderness map stays in the
+--     main window, where you can click a square to walk there)
 --   * chat tabs: All, Channels and Tells
 --   * a status line and health / mana / movement / experience / enemy gauges
 --
@@ -9,7 +10,7 @@
 -- for the package's own commands.
 
 AoD = AoD or {}
-AoD.version = "1.2"
+AoD.version = "1.3"
 AoD.config = AoD.config or {
   fontSize = 9,      -- text size in the panel
   gagChat  = false,  -- true: channel/tell lines only appear in the chat tabs
@@ -58,20 +59,15 @@ if msdp then AoD.requestMSDP() end
 -- layout
 ------------------------------------------------------------------------------
 local charW = calcFontSize(cfg.fontSize)
-local PANEL = charW * 82 + 16   -- the wilderness map is 79 characters wide
+local PANEL = charW * 60 + 16
 
 setBorderRight(PANEL)
 
 AoD.panel = Geyser.VBox:new({ name = "AoD.panel", x = -PANEL, y = 0, width = PANEL, height = "100%" })
 
--- map slot: the wilderness map text, or the automapper elsewhere
+-- map slot: the automapper (normal rooms only)
 AoD.mapSlot = Geyser.Container:new({ name = "AoD.mapSlot", v_stretch_factor = 4 }, AoD.panel)
 AoD.mapper = Geyser.Mapper:new({ name = "AoD.mapper", x = 0, y = 0, width = "100%", height = "100%" }, AoD.mapSlot)
-AoD.wildMap = Geyser.MiniConsole:new({
-  name = "AoDWildMap", x = 0, y = 0, width = "100%", height = "100%",
-  color = "black", fontSize = cfg.fontSize, autoWrap = false, wrapAt = 200, scrollBar = false,
-}, AoD.mapSlot)
-AoD.wildMap:hide()
 
 -- chat: a row of tabs over the chat windows
 local TABS = { "All", "Channels", "Tells" }
@@ -215,15 +211,11 @@ function AoD.onRoom()
   local vnum = tonumber(room.VNUM)
   if not vnum then return end
 
-  -- the wilderness, caves and dungeons draw their own map
+  -- the wilderness, caves and dungeons draw their own map in the main window
   if vnum >= WILD_VNUM then
-    AoD.mapper:hide()
-    AoD.wildMap:show()
     AoD.lastRoom = nil
     return
   end
-  AoD.wildMap:hide()
-  AoD.mapper:show()
 
   local exits = {}
   for dir, to in pairs(type(room.EXITS) == "table" and room.EXITS or {}) do
@@ -279,7 +271,7 @@ on("sysDisconnectionEvent", function() saveMap() end)
 on("sysExitEvent", function() saveMap() end)
 
 ------------------------------------------------------------------------------
--- triggers: move the wilderness map into its pane, copy chat into the tabs
+-- triggers: make the wilderness map clickable, copy chat into the tabs
 ------------------------------------------------------------------------------
 local function moveLineTo(console)
   selectCurrentLine()
@@ -287,55 +279,43 @@ local function moveLineTo(console)
   appendBuffer(console)
 end
 
-AoD.capturing, AoD.captured = false, 0
-
--- Make every square of the wilderness map a link: clicking one sends
--- "walkto x y" and the game walks you there.  Map rows start with "  || "
--- and hold 39 squares; you are in the middle one (19 across, 7 down), and
--- your own x,y is on the top line, e.g. "Plains (175, 180)".
+-- The wilderness map stays in the main window.  Every square on it becomes a
+-- link: clicking one sends "walkto x y" and the game walks you there.  The map
+-- sits between two "  ++===...++" borders; your own x,y is on its first line,
+-- e.g. "Plains (175, 180)".  Map rows start with "  || " and hold 39 squares;
+-- you are in the middle one (19 across, 7 down).  (Games with MXP switched on
+-- send these links themselves; this does the same for everyone else.)
 local MAP_LEFT, MAP_HALF_W, MAP_HALF_H = 5, 19, 7
-function AoD.linkMap()
-  local win = "AoDWildMap"
-  if not setLink then return end
-  local cx, cy, row = nil, nil, 0
-  for y = 0, getLineCount(win) do
-    moveCursor(win, 0, y)
-    local text = getCurrentLine(win) or ""
-    if not cx then
-      local x, yy = text:match("%((%d+), (%d+)")
-      if x then cx, cy = tonumber(x), tonumber(yy) end
-    elseif text:sub(1, MAP_LEFT) == "  || " then
-      local ty = cy + row - MAP_HALF_H
-      for c = 0, MAP_HALF_W * 2 do
-        local tx = cx + c - MAP_HALF_W
-        if tx >= 0 and ty >= 0 then
-          selectSection(win, MAP_LEFT + c, 1)
-          setLink(win, string.format([[send("walkto %d %d", false)]], tx, ty),
-                  string.format("Walk to %d, %d", tx, ty))
-        end
-      end
-      row = row + 1
-    end
-  end
-  deselect(win)
-  moveCursorEnd(win)
-end
+AoD.inMap, AoD.mapRows, AoD.mapX, AoD.mapY = false, 0, nil, nil
 
 local function mapLine()
   local border = line:find("^  %+%+=+%+%+") ~= nil
-  if not AoD.capturing and not border then return end
-
-  if not AoD.capturing then
-    clearWindow("AoDWildMap")
-    AoD.capturing, AoD.captured = true, 0
-  elseif border or AoD.captured > 20 then
-    AoD.capturing = false   -- bottom edge (or something went wrong)
+  if not AoD.inMap then
+    if border then AoD.inMap, AoD.mapRows, AoD.mapX, AoD.mapY = true, 0, nil, nil end
+    return border
+  end
+  if border or AoD.mapRows > 20 then   -- bottom edge (or something went wrong)
+    AoD.inMap = false
+    return true
   end
 
-  AoD.captured = AoD.captured + 1
-  moveLineTo("AoDWildMap")
-  deleteLine()
-  if not AoD.capturing then AoD.linkMap() end   -- the whole map is in
+  if not AoD.mapX then
+    local x, y = line:match("%((%d+), (%d+)")
+    if x then AoD.mapX, AoD.mapY = tonumber(x), tonumber(y) end
+  elseif line:sub(1, MAP_LEFT) == "  || " and setLink then
+    local ty = AoD.mapY + AoD.mapRows - MAP_HALF_H
+    for c = 0, MAP_HALF_W * 2 do
+      local tx = AoD.mapX + c - MAP_HALF_W
+      if tx >= 0 and ty >= 0 then
+        selectSection(MAP_LEFT + c, 1)
+        setLink(string.format([[send("walkto %d %d", false)]], tx, ty),
+                string.format("Walk to %d, %d", tx, ty))
+      end
+    end
+    deselect()
+    AoD.mapRows = AoD.mapRows + 1
+  end
+  return true
 end
 
 local CHANNELS = { "GOSSIP", "ASK", "ANSWER", "BARTER", "CGOSSIP", "flame", "OOC", "GRATS",
@@ -359,8 +339,7 @@ local function chatLine()
 end
 
 table.insert(AoD.triggerIDs, tempRegexTrigger("^", function()
-  mapLine()
-  if not AoD.capturing then chatLine() end
+  if not mapLine() then chatLine() end
 end))
 
 ------------------------------------------------------------------------------
