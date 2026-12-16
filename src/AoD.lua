@@ -10,7 +10,7 @@
 -- for the package's own commands.
 
 AoD = AoD or {}
-AoD.version = "1.3"
+AoD.version = "1.4"
 AoD.config = AoD.config or {
   fontSize = 9,      -- text size in the panel
   gagChat  = false,  -- true: channel/tell lines only appear in the chat tabs
@@ -58,6 +58,19 @@ if msdp then AoD.requestMSDP() end
 ------------------------------------------------------------------------------
 -- layout
 ------------------------------------------------------------------------------
+-- An update installs over the old copy without restarting Mudlet.  Take the
+-- old copy's panel (and the map box older versions had) off the screen and
+-- out of Geyser, or it keeps resizing and hiding the windows we reuse below.
+for _, key in ipairs({ "panel", "wildMap" }) do
+  local old = AoD[key]
+  if old then
+    pcall(function() old:hide() end)
+    pcall(function() Geyser:remove(old) end)
+  end
+end
+AoD.wildMap = nil
+pcall(hideWindow, "AoDWildMap")
+
 local charW = calcFontSize(cfg.fontSize)
 local PANEL = charW * 60 + 16
 
@@ -115,6 +128,11 @@ AoD.mana  = gauge("mana",  "#2f5fc4", "#0f1c3a")
 AoD.move  = gauge("move",  "#2f9e4f", "#0e2a17")
 AoD.xp    = gauge("xp",    "#c9a227", "#352b0c")
 AoD.enemy = gauge("enemy", "#8e2fb0", "#24102c")
+
+-- make sure everything is on screen, even windows an older copy had hidden
+AoD.panel:show()
+AoD.mapper:show()
+AoD.showTab(AoD.currentTab or "All")
 
 ------------------------------------------------------------------------------
 -- status and gauges
@@ -216,6 +234,7 @@ function AoD.onRoom()
     AoD.lastRoom = nil
     return
   end
+  AoD.mapper:show()
 
   local exits = {}
   for dir, to in pairs(type(room.EXITS) == "table" and room.EXITS or {}) do
